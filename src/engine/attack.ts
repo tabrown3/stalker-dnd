@@ -140,10 +140,15 @@ export function rangeModFor(weapon: Weapon, distanceM: number, settings: RuleSet
   return 0;
 }
 
-export function armorSlotOf(armor: Armor, settings: RuleSettings = DEFAULT_SETTINGS): ArmorSlot {
-  if (settings.armorSlots.head.includes(armor.type)) return "head";
-  if (settings.armorSlots.body.includes(armor.type)) return "body";
-  throw new AttackError(`${armor.name}: armor type "${armor.type}" has no slot`);
+/** The slots a piece covers: one, or both for a full set (suits, exoskeletons). */
+export function armorSlotsOf(armor: Armor, settings: RuleSettings = DEFAULT_SETTINGS): ArmorSlot[] {
+  const slots = (["head", "body"] as const).filter((slot) => settings.armorSlots[slot].includes(armor.type));
+  if (slots.length === 0) throw new AttackError(`${armor.name}: armor type "${armor.type}" has no slot`);
+  return slots;
+}
+
+export function canUseVariants(weapon: Weapon, settings: RuleSettings = DEFAULT_SETTINGS): boolean {
+  return !settings.noVariantClasses.includes(weapon.class);
 }
 
 export function unmountedApplies(weapon: Weapon, settings: RuleSettings = DEFAULT_SETTINGS): boolean {
@@ -164,6 +169,7 @@ function prepare(input: AttackInput, ctx: RulesContext): Prepared {
   if (ammo.id !== weapon.ammoId) throw new AttackError(`${weapon.name} fires ${weapon.ammoId}, not ${ammo.id}`);
   const variant = input.variantId === null ? null : ctx.ammoVariants.find((v) => v.id === input.variantId);
   if (variant === undefined) throw new AttackError(`Unknown ammo variant "${input.variantId}"`);
+  if (variant && !canUseVariants(weapon, s)) throw new AttackError(`${weapon.name} (${weapon.class}) can't load ${variant.name.replace(/ Variant$/, "")} rounds`);
   if (input.pulls.length === 0) throw new AttackError("No trigger pulls");
   if (input.pulls.some((n) => !Number.isInteger(n) || n < 1)) throw new AttackError("Each pull fires a whole number of rounds, at least 1");
   if (!canFireMultiple(weapon, s) && input.pulls.some((n) => n > 1)) {
@@ -173,12 +179,18 @@ function prepare(input: AttackInput, ctx: RulesContext): Prepared {
   const cap = turnCap(weapon, s);
   if (roundsFired > cap) throw new AttackError(`${weapon.name} can fire at most ${cap} rounds a turn; ${roundsFired} requested`);
   if (!(input.distanceM >= 0)) throw new AttackError("Distance must be 0 or more");
+  const covers = (a: Armor, slot: ArmorSlot) => armorSlotsOf(a, s).includes(slot);
   for (const slot of ["head", "body"] as const) {
-    const worn = input.targetArmor.filter((a) => armorSlotOf(a, s) === slot);
-    if (worn.length > 1) throw new AttackError(`Only one ${slot} piece can be worn: ${worn.map((a) => a.name).join(", ")}`);
+    const worn = input.targetArmor.filter((a) => covers(a, slot));
+    if (worn.length > 1) {
+      const full = worn.find((a) => armorSlotsOf(a, s).length > 1);
+      throw new AttackError(
+        `Only one ${slot} piece can be worn: ${worn.map((a) => a.name).join(", ")}${full ? ` (${full.name} covers the head and body)` : ""}`,
+      );
+    }
   }
 
-  const pieceIn = (slot: ArmorSlot) => input.targetArmor.find((a) => armorSlotOf(a, s) === slot);
+  const pieceIn = (slot: ArmorSlot) => input.targetArmor.find((a) => covers(a, slot));
   const protIn = (slot: ArmorSlot) => pieceIn(slot)?.prot[s.protColumn] ?? 0;
   const levels = input.targetArmor.flatMap((a) => (a.level ? [a.level] : []));
   const armorLevel = levels.length ? levels.reduce((hi, l) => (rank(l) > rank(hi) ? l : hi)) : null;

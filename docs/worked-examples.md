@@ -74,7 +74,11 @@ My assumptions. **Please check these especially:**
   the **Phys Prot** column.
 - **F. Prot rounding:** the amount Prot removes rounds up, like the 25% rule.
 - **Armor slots:** *(decided)* one body piece and one head piece (a mask or a
-  helmet).
+  helmet). *(2026-11-28)* Full Body Armor, Protective Suits and Exoskeletons are
+  one set that covers both the body and the head, so no mask or helmet can be
+  worn with them; a headshot uses the set's own level and Prot.
+- **Ammo variants:** *(decided 2026-11-28)* rocket launchers have no AP or
+  hollow-point rounds. Shotguns keep them for now.
 - **G. Masks and AC:** masks have no armor level, so a target wearing only a
   mask has AC 10 and gets no tier step. The mask's Prot only protects
   against headshots.
@@ -301,23 +305,23 @@ Correct? ☐ Yes ☐ No: _______________
 
 ---
 
-## Example 10: AP rounds vs. body and head armor, ammo below the armor's level (updated 2026-11-28: Prot per slot)
+## Example 10: AP rounds vs. full body armor, ammo below the armor's level (updated 2026-11-28)
 
 **Setup:** HK416A5 (5.56x45mm, velocity 3, Rnd AP 4), **AP rounds**, one trigger
 pull of **10 rounds** (full auto) at **200m**. The target wears **PSZ-9D Duty Armor** (level IV, Phys
-Prot 70%) and a **Sphere M20 Helmet** (level IIIA, Phys Prot 50%). A target
-wears at most one body piece and one head piece (a mask or a helmet).
+Prot 70%). It is Full Body Armor, so it covers the head as well and no helmet
+can be worn with it. *(Updated 2026-11-28: this example used to add a Sphere M20
+Helmet, which full body armor no longer allows. The numbers are unchanged.)*
 
 | Step | Work | Result |
 |---|---|---|
-| Target AC | The highest piece is the PSZ-9D (IV) = 15, minus AP 4 | **11** |
+| Target AC | PSZ-9D (IV) = 15, minus AP 4 | **11** |
 | To hit | d20 roll 17, +0 range, −1 full auto | **16** |
 | Rounds hit | Beats AC by 5 → half is 2 | **2 of 10** |
 
 5.56x45mm is tier III, below the armor's IV, so dice damage is halved. The
-roll isn't a natural 20, so both rounds are body hits and only the body
-armor's **70%** applies (the helmet's 50% would apply only to a headshot). The
-velocity and AP damage are added afterward and are not reduced.
+roll isn't a natural 20, so both rounds are body hits, at the armor's **70%**.
+The velocity and AP damage are added afterward and are not reduced.
 
 | Round | Dice (2d20) | Halve (round up) | Prot 70% (round up) | +3 velocity, +4 AP |
 |---|---|---|---|---|

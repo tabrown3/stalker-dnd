@@ -39,8 +39,17 @@ export interface RuleSettings {
     lmg: number;
     lmgClasses: string[];
   };
-  /** CONFIRMED (2026-11-27): a target wears at most one piece per slot. Values are armor types. */
+  /**
+   * CONFIRMED (2026-11-27): a target wears at most one piece per slot. Values
+   * are armor types. A type listed under both slots is one set that covers the
+   * head and body (CONFIRMED 2026-11-28), so nothing else can be worn with it.
+   */
   armorSlots: { head: string[]; body: string[] };
+  /**
+   * CONFIRMED (2026-11-28): weapon classes that can't load AP or hollow-point
+   * rounds (rockets). PROVISIONAL until the sheet says which ammo has variants.
+   */
+  noVariantClasses: string[];
   headshot: {
     /** CONFIRMED (2026-11-28): this natural d20 roll on a pull is a headshot. */
     natural: number;
@@ -69,9 +78,10 @@ export const DEFAULT_SETTINGS: RuleSettings = {
   unmountedPenalty: { classes: ["GPMG"], mod: -2 },
   turnCaps: { singleShot: 6, automatic: 30, lmg: 40, lmgClasses: ["LMG"] },
   armorSlots: {
-    head: ["Mask", "Helmet"],
+    head: ["Mask", "Helmet", "Full Body Armor", "Protective Suit", "Exoskeleton"],
     body: ["Body Armor", "Full Body Armor", "Protective Suit", "Exoskeleton"],
   },
+  noVariantClasses: ["RL"],
   headshot: { natural: 20, multiplier: 2, alwaysHits: true },
   minRoundsOnHit: 1,
   protColumn: "phys",

@@ -161,6 +161,8 @@ export function buildExport(args: {
 }): DebugExport {
   const { input, result } = args;
   const slot = (types: string[]) => input.targetArmor.find((a) => types.includes(a.type))?.id ?? null;
+  const body = slot(DEFAULT_SETTINGS.armorSlots.body);
+  const head = slot(DEFAULT_SETTINGS.armorSlots.head);
   return {
     format: 1,
     app: args.app,
@@ -171,8 +173,9 @@ export function buildExport(args: {
     input: {
       weapon: input.weapon.id,
       variant: input.variantId,
-      body: slot(DEFAULT_SETTINGS.armorSlots.body),
-      head: slot(DEFAULT_SETTINGS.armorSlots.head),
+      body,
+      // A full set covers both slots; record it once, as the body piece.
+      head: head === body ? null : head,
       distanceM: input.distanceM,
       mounted: !!input.mounted,
       pulls: input.pulls,
@@ -204,7 +207,7 @@ export function replayExport(e: DebugExport, data: Dataset, settings?: RuleSetti
     weapon,
     ammo: need(data.ammo, weapon.ammoId, "ammo"),
     variantId: e.input.variant,
-    targetArmor: [e.input.body, e.input.head].flatMap((id) => (id ? [need(data.armor, id, "armor")] : [])),
+    targetArmor: [...new Set([e.input.body, e.input.head])].flatMap((id) => (id ? [need(data.armor, id, "armor")] : [])),
     distanceM: e.input.distanceM,
     mounted: e.input.mounted,
     pulls: e.input.pulls,

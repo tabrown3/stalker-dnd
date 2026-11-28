@@ -183,6 +183,14 @@ Clarifications from the user (2026-11-21):
 - **Armor slots [CONFIRMED 2026-11-27]:** a target wears at most two pieces:
   one **head** (Mask or Helmet, combos included) and one **body** (Body Armor,
   Full Body Armor, Protective Suit or Exoskeleton).
+- **Full sets [CONFIRMED 2026-11-28]:** Full Body Armor, Protective Suits and
+  Exoskeletons cover **both** the body and head slots as one set, so no mask or
+  helmet can be worn with them. Headshots against them use the set's own level
+  and `Prot`. Only `Body Armor` leaves the head slot free.
+- **Ammo variants [CONFIRMED 2026-11-28]:** rocket launchers (class `RL`) can't
+  load AP or hollow-point rounds. Shotguns keep both for now (questionable).
+  **[PROVISIONAL]** decided by weapon class until the sheet marks which ammo has
+  variants.
 - **Multiple pieces [CONFIRMED, provisional]:** for now, the wearer's AC is the AC
   of their highest-level armor piece. AC does not stack.
 - **Ammo tier [CONFIRMED]:** each caliber's tier is the column it sits under in the

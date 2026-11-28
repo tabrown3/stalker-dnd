@@ -118,10 +118,10 @@ describe("worked examples", () => {
     expect(r.pulls[0]!.rounds[0]).toMatchObject({ slot: "head", protPercent: 0, afterProt: 36, multiplier: 2, afterMultiplier: 72, damage: 77 });
   });
 
-  it("10: AP rounds vs. body and head pieces: body hits use only the body's Prot", () => {
-    const sc = { weapon: "HK416A5", variant: "ap" as const, armor: ["PSZ-9D Duty Armor", "Sphere M20 Helmet"], distanceM: 200, pulls: [10] };
+  it("10: AP rounds vs. full body armor, which also covers the head", () => {
+    const sc = { weapon: "HK416A5", variant: "ap" as const, armor: ["PSZ-9D Duty Armor"], distanceM: 200, pulls: [10] };
     const r = run(sc, [17, 13, 9, 6, 15]);
-    expect(r).toMatchObject({ armorLevel: "IV", effectiveAc: 11, bodyProtPercent: 70, headProtPercent: 50 });
+    expect(r).toMatchObject({ armorLevel: "IV", effectiveAc: 11, bodyLevel: "IV", headLevel: "IV", bodyProtPercent: 70, headProtPercent: 70 });
     expect(r.pulls[0]!.rounds.map((x) => [x.slot, x.afterTier, x.afterProt, x.damage])).toEqual([
       ["body", 11, 3, 10],
       ["body", 11, 3, 10],
@@ -175,7 +175,7 @@ describe("rules beyond the examples", () => {
   });
 
   it("never lets armor push dice damage below 0", () => {
-    const r = run({ weapon: "Fort-12", armor: ["Diamond Exoskeleton", "PA-7 Gas Mask"], distanceM: 1, pulls: [1] }, [15, 1]);
+    const r = run({ weapon: "Fort-12", armor: ["Diamond Exoskeleton"], distanceM: 1, pulls: [1] }, [15, 1]);
     expect(r.pulls[0]!.rounds[0]).toMatchObject({ afterTier: 1, afterProt: 0, damage: 2 });
   });
 });
@@ -212,9 +212,16 @@ describe("headshots", () => {
     expect(r.pulls[0]!.rounds[0]).toMatchObject({ slot: "body", tierLevel: "II", tierStep: "equal", afterTier: 11 });
   });
 
-  it("a headshot with no helmet gets no tier step, even under level IV body armor", () => {
-    const r = run({ weapon: "M9", armor: ["Exoskeleton"], distanceM: 3, pulls: [1] }, [20, 15]);
+  it("a headshot with no helmet gets no tier step, even under level III+ body armor", () => {
+    const r = run({ weapon: "M9", armor: ["PSZ-20W Convoy"], distanceM: 3, pulls: [1] }, [20, 15]);
     expect(r.pulls[0]!.rounds[0]).toMatchObject({ slot: "head", tierLevel: null, tierStep: "unarmored", afterTier: 15, protPercent: 0, afterMultiplier: 30 });
+  });
+
+  it("a full set (exoskeleton, suit, full body armor) protects the head with its own level and Prot", () => {
+    const r = run({ weapon: "M9", armor: ["Exoskeleton"], distanceM: 3, pulls: [1] }, [20, 15]);
+    expect(r).toMatchObject({ bodyLevel: "IV", headLevel: "IV", headProtPercent: 65 });
+    // 15, tier II below IV → 8 → 65% removes 6 = 2 → ×2 = 4.
+    expect(r.pulls[0]!.rounds[0]).toMatchObject({ slot: "head", tierLevel: "IV", tierStep: "lower", afterTier: 8, afterProt: 2, afterMultiplier: 4 });
   });
 
   it("AP and hollow-point extras are added after the multiplier", () => {
@@ -262,6 +269,20 @@ describe("attack limits", () => {
     expect(attempt({ weapon: "AK-74", armor: ["PSZ-5D", "GP-5 Gas Mask"], distanceM: 10, pulls: [1] })).not.toThrow();
     expect(attempt({ weapon: "AK-74", armor: ["Sphere M20 Helmet", "GP-5 Gas Mask"], distanceM: 10, pulls: [1] })).toThrow(/one head piece/);
     expect(attempt({ weapon: "AK-74", armor: ["PSZ-5D", "Exoskeleton"], distanceM: 10, pulls: [1] })).toThrow(/one body piece/);
+  });
+
+  it("a full set covers the head too, so no mask or helmet with it", () => {
+    for (const suit of ["Exoskeleton", "SEVA Suit", "PSZ-9D Duty Armor"]) {
+      expect(attempt({ weapon: "AK-74", armor: [suit], distanceM: 10, pulls: [1] })).not.toThrow();
+      expect(attempt({ weapon: "AK-74", armor: [suit, "GP-5 Gas Mask"], distanceM: 10, pulls: [1] })).toThrow(/one head piece.*covers the head and body/);
+    }
+  });
+
+  it("rockets can't load AP or hollow-point rounds; shotguns can", () => {
+    expect(attempt({ weapon: "RPG-7V1", variant: "ap", distanceM: 10, pulls: [1] })).toThrow(/can't load AP rounds/);
+    expect(attempt({ weapon: "RPG-7V1", variant: "hollow-point", distanceM: 10, pulls: [1] })).toThrow(/can't load Hollow-Point rounds/);
+    expect(attempt({ weapon: "RPG-7V1", distanceM: 10, pulls: [1] })).not.toThrow();
+    expect(attempt({ weapon: "SPAS-12", variant: "ap", distanceM: 10, pulls: [1] })).not.toThrow();
   });
 
   it("rejects bad input", () => {

@@ -4,6 +4,7 @@ import type { Armor, Weapon } from "../data/schema.ts";
 import {
   AttackError,
   canFireMultiple,
+  canUseVariants,
   checkAttack,
   damageDiceOf,
   fireModeFor,
@@ -32,10 +33,12 @@ const weaponOptions: SelectOption[] = [...data.weapons]
   .sort((a, b) => a.class.localeCompare(b.class) || a.name.localeCompare(b.name))
   .map((w) => ({ value: w.id, label: w.name, group: w.class, detail: `${ammoById.get(w.ammoId)?.name} · ${w.range.effectiveM}/${w.range.maxM}m` }));
 
+// Full sets (in both slot lists) are picked as body armor and also cover the head.
+const isFullSet = (a: Armor) => settings.armorSlots.head.includes(a.type) && settings.armorSlots.body.includes(a.type);
 const armorOptions = (slot: "head" | "body"): SelectOption[] => [
   { value: "", label: "None" },
   ...data.armor
-    .filter((a) => settings.armorSlots[slot].includes(a.type))
+    .filter((a) => settings.armorSlots[slot].includes(a.type) && (slot === "body" || !isFullSet(a)))
     .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))
     .map((a) => ({ value: a.id, label: a.name, group: a.type, detail: `${a.level ?? "no level"} · Phys ${a.prot.phys}%` })),
 ];
@@ -76,9 +79,18 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
     setWeaponId(id);
     const w = weaponById.get(id)!;
     if (!canFireMultiple(w, settings)) setPulls((p) => p.map(() => "1"));
+    if (!canUseVariants(w, settings)) setVariant("normal");
   });
 
-  const targetArmor: Armor[] = [bodyId, headId].filter((id) => id !== "").map((id) => armorById.get(id)!);
+  const pickBody = edit((id: string) => {
+    setBodyId(id);
+    const a = armorById.get(id);
+    if (a && isFullSet(a)) setHeadId("");
+  });
+
+  const body = bodyId ? armorById.get(bodyId) : undefined;
+  const fullSet = body && isFullSet(body) ? body : undefined;
+  const targetArmor: Armor[] = [bodyId, fullSet ? "" : headId].filter((id) => id !== "").map((id) => armorById.get(id)!);
   const parsedPulls = pulls.map((p) => (/^\d+$/.test(p) ? Number(p) : NaN));
   const distanceM = distance.trim() === "" ? NaN : Number(distance);
 
@@ -120,15 +132,19 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
         </Row>
         <Row>
           <Label>Ammo</Label>
-          <Segmented
-            value={variant}
-            onChange={edit(setVariant)}
-            options={[
-              { value: "normal", label: "Normal" },
-              { value: "ap", label: `AP` },
-              { value: "hollow-point", label: "Hollow-point" },
-            ]}
-          />
+          {canUseVariants(weapon, settings) ? (
+            <Segmented
+              value={variant}
+              onChange={edit(setVariant)}
+              options={[
+                { value: "normal", label: "Normal" },
+                { value: "ap", label: `AP` },
+                { value: "hollow-point", label: "Hollow-point" },
+              ]}
+            />
+          ) : (
+            <Note>Normal only: {weapon.class}s have no AP or hollow-point rounds.</Note>
+          )}
         </Row>
         <Note>
           {weapon.class} · {ammo.name} (tier {ammo.tier}) · {weapon.damage.map((d) => `${d.count}d${d.sides}`).join(" + ")} · velocity {signed(weapon.velocity)} · Rnd AP{" "}
@@ -140,11 +156,15 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
       <Section title="TARGET">
         <Row>
           <Label>Body</Label>
-          <SelectField label="Body armor" value={bodyId} options={bodyOptions} onChange={edit(setBodyId)} />
+          <SelectField label="Body armor" value={bodyId} options={bodyOptions} onChange={pickBody} />
         </Row>
         <Row>
           <Label>Head</Label>
-          <SelectField label="Head (mask or helmet)" value={headId} options={headOptions} onChange={edit(setHeadId)} />
+          {fullSet ? (
+            <Note>Covered by the {fullSet.name} ({fullSet.type})</Note>
+          ) : (
+            <SelectField label="Head (mask or helmet)" value={headId} options={headOptions} onChange={edit(setHeadId)} />
+          )}
         </Row>
         <Row>
           <Label>Distance</Label>
