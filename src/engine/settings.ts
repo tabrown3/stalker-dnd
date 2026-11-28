@@ -41,6 +41,14 @@ export interface RuleSettings {
   };
   /** CONFIRMED (2026-11-27): a target wears at most one piece per slot. Values are armor types. */
   armorSlots: { head: string[]; body: string[] };
+  headshot: {
+    /** CONFIRMED (2026-11-28): this natural d20 roll on a pull is a headshot. */
+    natural: number;
+    /** CONFIRMED (2026-11-28): multiplies dice damage left after the head piece's Prot. Velocity, HP and AP are not multiplied. */
+    multiplier: number;
+    /** CONFIRMED (2026-11-28): a headshot roll always hits, even if the total misses the AC. Every round that hits on that pull is a headshot. */
+    alwaysHits: boolean;
+  };
   /** CONFIRMED: a hit lands at least this many rounds. */
   minRoundsOnHit: number;
   /** GUESS: which protection column applies to bullets. */
@@ -64,6 +72,7 @@ export const DEFAULT_SETTINGS: RuleSettings = {
     head: ["Mask", "Helmet"],
     body: ["Body Armor", "Full Body Armor", "Protective Suit", "Exoskeleton"],
   },
+  headshot: { natural: 20, multiplier: 2, alwaysHits: true },
   minRoundsOnHit: 1,
   protColumn: "phys",
   apDamageVsUnarmored: true,

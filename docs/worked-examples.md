@@ -35,18 +35,28 @@ Rules you have already confirmed:
   full auto. *(My guess: the RSh-12 revolver and the RPG launchers are
   single-shot too.)*
 - **Hitting:** meeting the AC is a hit, as in D&D.
+- **Headshots (2026-11-28):** a natural 20 on a pull's to-hit roll is a
+  headshot. A natural 20 always hits, even if the total misses the AC, and
+  every round that hits on that pull is a headshot.
+- **Tier step per slot (2026-11-28):** AC still comes from the highest-level
+  piece, but each round's tier step compares the ammo with the level of the
+  piece it hits: the body armor for a body hit, the helmet for a headshot. A
+  slot with nothing worn, or a piece with no level (a mask), has no tier step.
 - **Rounds that hit** = half of what the pull's roll beats the AC by, rounded
   down, but always at least 1 on a hit.
 - **Damage for each round that hits:**
   1. Roll the ammo's dice.
-  2. Compare the ammo's tier with the armor's level:
+  2. Compare the ammo's tier with the level of the piece hit (body armor, or
+     the helmet for a headshot):
      - Ammo below the armor's level: halve, rounding up.
      - Same level: remove 25%, rounding the removed amount up.
      - Higher (including all Undefendable ammo): full damage.
-  3. Reduce by the Prot % of every worn piece added together, with no cap.
-     Dice damage can't go below 0.
-  4. Add velocity, +4 for hollow-point, and the AP amount for AP rounds. Armor
-     never reduces these.
+  3. Reduce by the Prot % of the piece where the round lands: the body piece
+     for a body hit, the head piece (mask or helmet) for a headshot. The two
+     are **not** added together. Dice damage can't go below 0.
+  4. Headshot only: double the dice damage left after Prot.
+  5. Add velocity, +4 for hollow-point, and the AP amount for AP rounds. Armor
+     never reduces these, and a headshot doesn't double them.
 
 My assumptions. **Please check these especially:**
 
@@ -59,13 +69,15 @@ My assumptions. **Please check these especially:**
   1 round.
 - **D. Dice per round:** *(decided)* the damage dice are rolled again for every round that
   hits, and velocity is added to every round.
-- **E. Which Prot:** *(decided)* the Prot % of every worn piece is added
-  together, masks included, with no cap. Bullets use the **Phys Prot** column.
+- **E. Which Prot:** *(decided 2026-11-28)* body hits use the body piece's
+  Prot, headshots use the head piece's Prot; they are not added. Bullets use
+  the **Phys Prot** column.
 - **F. Prot rounding:** the amount Prot removes rounds up, like the 25% rule.
 - **Armor slots:** *(decided)* one body piece and one head piece (a mask or a
   helmet).
 - **G. Masks and AC:** masks have no armor level, so a target wearing only a
-  mask has AC 10 and gets no tier step, but the mask's Prot still applies.
+  mask has AC 10 and gets no tier step. The mask's Prot only protects
+  against headshots.
 - **H. "Beyond range"** means beyond the weapon's **max** range (the second
   number).
 
@@ -212,7 +224,8 @@ Correct? ☐ Yes ☐ No: _______________
 
 **Setup:** SPAS-12 (12x70mm, velocity 2), **hollow-point** rounds, one
 trigger pull of 1 round (single shot) at **4m**. The target wears only a **GP-5
-Gas Mask** (no armor level, Phys Prot 25%).
+Gas Mask** (no armor level, Phys Prot 25%). *(Updated 2026-11-28: the mask
+only protects against headshots.)*
 
 | Step | Work | Result |
 |---|---|---|
@@ -221,10 +234,10 @@ Gas Mask** (no armor level, Phys Prot 25%).
 | Rounds hit | Beats AC by 3 → half is 1 | **1** |
 | Dice | 4d20 rolls 11 + 5 + 18 + 7 | 41 |
 | Tier | No armor level, so no tier step | 41 |
-| Prot | Mask 25% of 41 = 10.25, round up to 11 removed | 30 |
-| Extras | +2 velocity, +4 hollow-point | **36** |
+| Prot | A body hit, and there's no body piece, so 0% | 41 |
+| Extras | +2 velocity, +4 hollow-point | **47** |
 
-**Total: 36 damage.**
+**Total: 47 damage.**
 
 **Question:**
 - Do shotguns have any special rules (pellets, spread, damage dropping off with
@@ -258,7 +271,7 @@ Correct? ☐ Yes ☐ No: _______________
 
 ---
 
-## Example 9: Unmounted GPMG on full auto, beyond range
+## Example 9: Unmounted GPMG on full auto, beyond range (updated: the natural 20 is a headshot)
 
 **Setup:** PKM (GPMG, 7.62x54mmR, velocity 5, range 500m/800m), normal rounds,
 **not mounted**, one trigger pull of **30 rounds** (full auto) at **900m**. The target wears a
@@ -270,14 +283,15 @@ Correct? ☐ Yes ☐ No: _______________
 | To hit | d20 roll 20, −3 beyond range (900m is past the 800m max), −1 full auto, −2 unmounted GPMG | **14** |
 | Rounds hit | Beats AC by 3 → half is 1 | **1 of 30** |
 | Dice | 3d20 rolls 9 + 12 + 15 | 36 |
-| Tier | 7.62x54mmR is tier III+, above the armor's II → full damage | 36 |
-| Prot | 24% of 36 = 8.64, round up to 9 removed | 27 |
-| Extras | +5 velocity | **32** |
+| Headshot | The roll is a natural 20 | |
+| Tier | No head piece, so no tier step | 36 |
+| Prot | No head piece, so 0% (the suit's 24% only covers the body) | 36 |
+| Headshot x2 | 36 x 2 | 72 |
+| Extras | +5 velocity (not doubled) | **77** |
 
-**Total: 32 damage.** The other 29 rounds miss and count toward suppression.
+**Total: 77 damage.** The other 29 rounds miss and count toward suppression.
 
 **Questions:**
-- Does a natural 20 do anything special (automatic hit, critical damage)?
 - Are all 29 missed rounds "guaranteed to miss" for suppression, and what does
   suppression do to this target?
 - Does the PKM share the LMG's 40-round cap, or is it limited to 30 on full
@@ -287,7 +301,7 @@ Correct? ☐ Yes ☐ No: _______________
 
 ---
 
-## Example 10: AP rounds vs. body and head armor, ammo below the armor's level (updated: Prot adds up, two slots)
+## Example 10: AP rounds vs. body and head armor, ammo below the armor's level (updated 2026-11-28: Prot per slot)
 
 **Setup:** HK416A5 (5.56x45mm, velocity 3, Rnd AP 4), **AP rounds**, one trigger
 pull of **10 rounds** (full auto) at **200m**. The target wears **PSZ-9D Duty Armor** (level IV, Phys
@@ -300,20 +314,21 @@ wears at most one body piece and one head piece (a mask or a helmet).
 | To hit | d20 roll 17, +0 range, −1 full auto | **16** |
 | Rounds hit | Beats AC by 5 → half is 2 | **2 of 10** |
 
-5.56x45mm is tier III, below the armor's IV, so dice damage is halved. Prot is
-70% + 50% (helmet) = **120%**, which removes all dice damage. The
+5.56x45mm is tier III, below the armor's IV, so dice damage is halved. The
+roll isn't a natural 20, so both rounds are body hits and only the body
+armor's **70%** applies (the helmet's 50% would apply only to a headshot). The
 velocity and AP damage are added afterward and are not reduced.
 
-| Round | Dice (2d20) | Halve (round up) | Prot 120% | +3 velocity, +4 AP |
+| Round | Dice (2d20) | Halve (round up) | Prot 70% (round up) | +3 velocity, +4 AP |
 |---|---|---|---|---|
-| 1 | 13 + 9 = 22 | 11 | 0 | **7** |
-| 2 | 6 + 15 = 21 | 11 | 0 | **7** |
+| 1 | 13 + 9 = 22 | 11 | 11 - 8 = 3 | **10** |
+| 2 | 6 + 15 = 21 | 11 | 11 - 8 = 3 | **10** |
 
-**Total: 14 damage.**
+**Total: 20 damage.**
 
 **Question:**
 - Without AP rounds, the AC is 15 and the roll beats it by only 1, so 1 round
-  hits for 0 dice + 3 velocity = **3 damage**. Is that the intended gap between
+  hits for 3 dice + 3 velocity = **6 damage**. Is that the intended gap between
   normal and AP rounds?
 
 Correct? ☐ Yes ☐ No: _______________

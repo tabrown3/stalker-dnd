@@ -10,6 +10,7 @@ const hit = (roundsHit: number): PullHit => ({
   d20: 10,
   toHit: 10,
   margin: 0,
+  headshot: false,
   hit: roundsHit > 0,
   roundsHit,
   roundsMissed: 3 - roundsHit,

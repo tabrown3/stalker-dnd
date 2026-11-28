@@ -43,12 +43,21 @@ export type TierStep = "unarmored" | "lower" | "equal" | "higher";
 export type ArmorSlot = "head" | "body";
 
 export interface RoundResult {
+  /** Where the round landed: a headshot uses the head piece's level and Prot, and the multiplier. */
+  slot: ArmorSlot;
+  /** The armor level the ammo tier was compared with; null means no tier step. */
+  tierLevel: ArmorLevel | null;
   dice: number[];
   diceTotal: number;
   tierStep: TierStep;
   afterTier: number;
+  /** The Prot % of the piece in this round's slot (0 if none). */
+  protPercent: number;
   protRemoved: number;
   afterProt: number;
+  /** 1 on a body hit; the headshot multiplier, applied to afterProt only. */
+  multiplier: number;
+  afterMultiplier: number;
   velocity: number;
   hollowPoint: number;
   ap: number;
@@ -62,6 +71,8 @@ export interface PullHit {
   d20: number;
   toHit: number;
   margin: number;
+  /** The d20 was the headshot number (a natural 20). */
+  headshot: boolean;
   hit: boolean;
   roundsHit: number;
   /** Rounds that didn't hit; candidates for suppression (GUESS). */
@@ -75,14 +86,20 @@ export interface PullResult extends PullHit {
 
 /** Everything about the attack that doesn't depend on dice. */
 export interface AttackSetup {
-  /** Highest level among worn pieces; null if none has a level. */
+  /** Highest level among worn pieces; null if none has a level. Sets AC. */
   armorLevel: ArmorLevel | null;
+  /** The body piece's level; the tier step for body hits. null if none. */
+  bodyLevel: ArmorLevel | null;
+  /** The head piece's level; the tier step for headshots. null if none, or a mask. */
+  headLevel: ArmorLevel | null;
   targetAc: number;
   /** AP applied to this attack (0 unless AP rounds). */
   ap: number;
   effectiveAc: number;
-  /** Sum of the worn pieces' protection, in percent. Uncapped. */
-  protPercent: number;
+  /** Prot % of the body piece; protects body hits. 0 if none. */
+  bodyProtPercent: number;
+  /** Prot % of the head piece; protects headshots. 0 if none. */
+  headProtPercent: number;
   rangeMod: number;
   unmountedMod: number;
   roundsFired: number;
@@ -161,6 +178,8 @@ function prepare(input: AttackInput, ctx: RulesContext): Prepared {
     if (worn.length > 1) throw new AttackError(`Only one ${slot} piece can be worn: ${worn.map((a) => a.name).join(", ")}`);
   }
 
+  const pieceIn = (slot: ArmorSlot) => input.targetArmor.find((a) => armorSlotOf(a, s) === slot);
+  const protIn = (slot: ArmorSlot) => pieceIn(slot)?.prot[s.protColumn] ?? 0;
   const levels = input.targetArmor.flatMap((a) => (a.level ? [a.level] : []));
   const armorLevel = levels.length ? levels.reduce((hi, l) => (rank(l) > rank(hi) ? l : hi)) : null;
   const targetAc = armorLevel ? ctx.tables.acByLevel[armorLevel] : ctx.tables.acByLevel.base;
@@ -170,10 +189,14 @@ function prepare(input: AttackInput, ctx: RulesContext): Prepared {
     s,
     input,
     armorLevel,
+    // Each hit uses its own slot's tier, but AC stays the highest piece's (CONFIRMED 2026-11-28).
+    bodyLevel: pieceIn("body")?.level ?? null,
+    headLevel: pieceIn("head")?.level ?? null,
     targetAc,
     ap,
     effectiveAc: armorLevel ? targetAc - ap : targetAc,
-    protPercent: input.targetArmor.reduce((sum, a) => sum + a.prot[s.protColumn], 0),
+    bodyProtPercent: protIn("body"),
+    headProtPercent: protIn("head"),
     rangeMod: rangeModFor(weapon, input.distanceM, s),
     unmountedMod: unmountedApplies(weapon, s) && !input.mounted ? s.unmountedPenalty.mod : 0,
     roundsFired,
@@ -184,31 +207,33 @@ function prepare(input: AttackInput, ctx: RulesContext): Prepared {
 }
 
 function setupOf(p: Prepared): AttackSetup {
-  const { armorLevel, targetAc, ap, effectiveAc, protPercent, rangeMod, unmountedMod, roundsFired, turnCap } = p;
-  return { armorLevel, targetAc, ap, effectiveAc, protPercent, rangeMod, unmountedMod, roundsFired, turnCap };
+  const { armorLevel, bodyLevel, headLevel, targetAc, ap, effectiveAc, bodyProtPercent, headProtPercent, rangeMod, unmountedMod, roundsFired, turnCap } = p;
+  return { armorLevel, bodyLevel, headLevel, targetAc, ap, effectiveAc, bodyProtPercent, headProtPercent, rangeMod, unmountedMod, roundsFired, turnCap };
 }
 
 function pullHit(p: Prepared, fired: number, d20: number): PullHit {
   const { mode, mod } = fireModeFor(fired, p.s);
   const toHit = d20 + p.rangeMod + mod + p.unmountedMod;
   const margin = toHit - p.effectiveAc;
-  const hit = margin >= 0; // meet or beat, as in D&D (CONFIRMED)
+  const headshot = d20 === p.s.headshot.natural;
+  const hit = margin >= 0 || (headshot && p.s.headshot.alwaysHits); // meet or beat, as in D&D (CONFIRMED)
   const roundsHit = hit ? Math.min(fired, Math.max(p.s.minRoundsOnHit, Math.floor(margin / 2))) : 0;
-  return { roundsFired: fired, fireMode: mode, fireModeMod: mod, d20, toHit, margin, hit, roundsHit, roundsMissed: fired - roundsHit };
+  return { roundsFired: fired, fireMode: mode, fireModeMod: mod, d20, toHit, margin, headshot, hit, roundsHit, roundsMissed: fired - roundsHit };
 }
 
-function roundDamage(p: Prepared, dice: number[]): RoundResult {
+function roundDamage(p: Prepared, slot: ArmorSlot, dice: number[]): RoundResult {
   const diceTotal = dice.reduce((a, b) => a + b, 0);
   const tier = p.input.ammo.tier;
   let tierStep: TierStep;
   let afterTier: number;
-  if (!p.armorLevel) {
+  const tierLevel = slot === "head" ? p.headLevel : p.bodyLevel;
+  if (!tierLevel) {
     tierStep = "unarmored";
     afterTier = diceTotal;
-  } else if (rank(tier) < rank(p.armorLevel)) {
+  } else if (rank(tier) < rank(tierLevel)) {
     tierStep = "lower";
     afterTier = Math.ceil(diceTotal / 2);
-  } else if (rank(tier) === rank(p.armorLevel)) {
+  } else if (rank(tier) === rank(tierLevel)) {
     tierStep = "equal";
     afterTier = diceTotal - Math.ceil(diceTotal / 4); // removed amount rounds up
   } else {
@@ -216,11 +241,31 @@ function roundDamage(p: Prepared, dice: number[]): RoundResult {
     afterTier = diceTotal;
   }
   // Removed amount rounds up (GUESS, assumption F); never below 0 dice damage.
-  const protRemoved = Math.min(afterTier, Math.ceil((afterTier * p.protPercent) / 100));
+  const protPercent = slot === "head" ? p.headProtPercent : p.bodyProtPercent;
+  const protRemoved = Math.min(afterTier, Math.ceil((afterTier * protPercent) / 100));
   const afterProt = afterTier - protRemoved;
+  // The headshot multiplier applies only to dice damage left after Prot (CONFIRMED).
+  const multiplier = slot === "head" ? p.s.headshot.multiplier : 1;
+  const afterMultiplier = afterProt * multiplier;
   const velocity = p.input.weapon.velocity;
-  const damage = afterProt + velocity + p.hollowPoint + p.apDamage;
-  return { dice, diceTotal, tierStep, afterTier, protRemoved, afterProt, velocity, hollowPoint: p.hollowPoint, ap: p.apDamage, damage };
+  const damage = afterMultiplier + velocity + p.hollowPoint + p.apDamage;
+  return {
+    slot,
+    tierLevel,
+    dice,
+    diceTotal,
+    tierStep,
+    afterTier,
+    protPercent,
+    protRemoved,
+    afterProt,
+    multiplier,
+    afterMultiplier,
+    velocity,
+    hollowPoint: p.hollowPoint,
+    ap: p.apDamage,
+    damage,
+  };
 }
 
 /** The damage dice rolled for each round that hits, in roll order. */
@@ -247,7 +292,9 @@ export function resolveTurn(input: AttackInput, ctx: RulesContext & { roll: Roll
   const sides = damageDiceOf(input.ammo);
   const pulls: PullResult[] = input.pulls.map((fired) => {
     const hit = pullHit(p, fired, ctx.roll(20));
-    const rounds = Array.from({ length: hit.roundsHit }, () => roundDamage(p, sides.map((n) => ctx.roll(n))));
+    // Every round that hits on a headshot pull is a headshot (CONFIRMED 2026-11-28).
+    const slot: ArmorSlot = hit.headshot ? "head" : "body";
+    const rounds = Array.from({ length: hit.roundsHit }, () => roundDamage(p, slot, sides.map((n) => ctx.roll(n))));
     return { ...hit, rounds, damage: rounds.reduce((a, r) => a + r.damage, 0) };
   });
   const roundsHit = pulls.reduce((a, x) => a + x.roundsHit, 0);

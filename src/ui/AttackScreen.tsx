@@ -155,7 +155,7 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
         {setup && (
           <Mono style={{ color: colors.muted }}>
             AC {setup.targetAc}
-            {setup.ap > 0 && setup.armorLevel ? ` − AP ${setup.ap} = ${setup.effectiveAc}` : ""} · level {setup.armorLevel ?? "none"} · Prot {setup.protPercent}%
+            {setup.ap > 0 && setup.armorLevel ? ` − AP ${setup.ap} = ${setup.effectiveAc}` : ""} · level {setup.armorLevel ?? "none"} · Prot body {setup.bodyProtPercent}% / head {setup.headProtPercent}%
           </Mono>
         )}
       </Section>
@@ -249,6 +249,7 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
             <View key={i} style={{ gap: space.xs }}>
               <Mono style={{ color: h.hit ? colors.text : colors.muted }}>
                 Pull {i + 1}: {h.toHit} vs AC {setup?.effectiveAc} → {h.hit ? `${h.roundsHit} of ${h.roundsFired} hit` : "miss"}
+                {h.headshot ? " · HEADSHOT" : ""}
               </Mono>
               {phase.damage[i]!.map((round, r) => (
                 <Row key={r} style={{ paddingLeft: space.md }}>

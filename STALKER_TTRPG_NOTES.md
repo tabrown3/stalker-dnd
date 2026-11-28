@@ -200,10 +200,20 @@ Clarifications from the user (2026-11-21):
 
 Still unresolved:
 
-- **Prot stacking [CONFIRMED 2026-11-26/27]:** the `Prot` of every worn piece,
-  masks included, is **added together** with **no cap** for now (e.g. body armor
-  46% + helmet 50% = 96%). Above 100% all dice damage is removed (dice damage
-  never goes below 0); velocity, hollow-point and AP damage still apply.
+- **Prot per slot [CONFIRMED 2026-11-28, replaces stacking]:** `Prot` is
+  **not** added across pieces. The body piece's `Prot` protects body hits; the
+  head piece's (mask or helmet) protects headshots. A slot with nothing worn
+  has 0%. Dice damage never goes below 0; velocity, hollow-point and AP damage
+  still apply.
+- **Headshots [CONFIRMED 2026-11-28]:** a natural 20 on a pull's to-hit roll is
+  a headshot. It uses the head piece's `Prot`, then **doubles** the dice damage
+  left after `Prot`. Velocity, hollow-point and AP damage are added after and
+  are not doubled. A natural 20 always hits, even if the total misses the AC,
+  and **every** round that hits on that pull is a headshot.
+- **Tier step per slot [CONFIRMED 2026-11-28]:** each round's tier step
+  compares the ammo with the level of the piece it hits: the body piece for a
+  body hit, the head piece for a headshot. No piece, or no level (masks), means
+  no tier step. AC is unchanged: still the highest worn piece's.
   **[GUESS]** Bullets use the `Phys Prot` column. **[OPEN]** Rounding for the Prot reduction; this document assumes the
   removed amount rounds up, like the 25% rule.
 - **AP variant `+AP 4` [CONFIRMED 2026-11-27]:** it does **not** add to the
@@ -227,17 +237,21 @@ Still unresolved:
 5b.  fireModeMod = +1 if roundsFired == 1, +0 if 2-6, -1 if 7+             # [CONFIRMED]
      (roundsFired > 1 only if the weapon can burst / full auto)            # by class [CONFIRMED, provisional]
 6.   toHit       = d20 + rangeMod + fireModeMod + gpmgPenalty             # no character mods yet [CONFIRMED 2026-11-26]
-7.   hit         = toHit >= effectiveAC   (D&D: meet or beat)              # [CONFIRMED 2026-11-26]; no crits for now
+7.   headshot    = d20 == 20                                              # [CONFIRMED 2026-11-28]
+     hit         = toHit >= effectiveAC || headshot   (D&D: meet or beat)  # [CONFIRMED 2026-11-26]; nat 20 auto-hit [CONFIRMED 2026-11-28]
      margin      = toHit - effectiveAC
 8.   roundsHit   = hit ? clamp(floor(margin / 2), 1, roundsFired) : 0     # min 1 on a hit [CONFIRMED 2026-11-27]
      For each round that hits (dice and velocity per round [CONFIRMED 2026-11-26]):
+       slot      = head if headshot, else body (every round of the pull)  # [CONFIRMED 2026-11-28]
 9.     dice      = roll(ammo dice)
-10.    tier step = compare ammo tier with armorLevel (skip if unarmored): # [CONFIRMED]
+10.    tier step = compare ammo tier with the hit slot's piece level     # [CONFIRMED]; per slot [CONFIRMED 2026-11-28]
+                   (skip if no piece or no level):
                      lower  -> ceil(dice / 2)
                      equal  -> dice - ceil(dice * 0.25)
                      higher -> dice   (all Undefendable ammo)
-11.    Prot step = max(0, afterTier - ceil(afterTier * sumPhysProt / 100)) # order, sum, no cap [CONFIRMED]; column, rounding [GUESS]
-12.    round dmg = afterProt + weapon.velocity + (hollow-point ? 4 : 0) + ap # [CONFIRMED]; ap vs unarmored [OPEN]
+11.    Prot step = max(0, afterTier - ceil(afterTier * slotPhysProt / 100)) # per slot [CONFIRMED 2026-11-28]; column, rounding [GUESS]
+11a.   headshot  -> afterProt * 2                                         # [CONFIRMED 2026-11-28]
+12.    round dmg = that + weapon.velocity + (hollow-point ? 4 : 0) + ap     # [CONFIRMED]; ap vs unarmored [OPEN]
 13. total      = sum over every round that hit, across all pulls this turn
 14. suppression = rounds fired that could not hit                          # [GUESS]
 ```
@@ -251,14 +265,15 @@ Decided 2026-11-26:
 - **Dice and velocity:** rolled and added per round.
 - **Minimum rounds (2026-11-27):** a hit always lands at least one round, so a
   tie or a margin of 1 hits for 1 round.
-- **Crits:** none for now (natural 1 and 20 are ordinary rolls).
-- **Multiple pieces:** `Prot` adds across all worn pieces, masks included, with
-  no cap. AC still comes from the highest-level piece.
+- **Crits:** none for now (natural 1 is an ordinary roll). *Superseded
+  2026-11-28: a natural 20 is a headshot.*
+- **Multiple pieces:** *Superseded 2026-11-28: `Prot` is per slot (body vs.
+  head), not added.* AC still comes from the highest-level piece.
 
 Still open:
 
 - Is `roundsHit` capped at the rounds fired on that pull? (Assumed yes.)
-- Is there hit location?
+- Is there hit location? *(Partly: 2026-11-28 headshots on a natural 20.)*
 
 Deferred by the user (2026-11-27), to be designed later:
 
