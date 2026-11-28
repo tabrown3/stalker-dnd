@@ -130,9 +130,9 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
           <Label>Weapon</Label>
           <SelectField label="Weapon" value={weaponId} options={weaponOptions} onChange={pickWeapon} />
         </Row>
-        <Row>
-          <Label>Ammo</Label>
-          {canUseVariants(weapon, settings) ? (
+        {canUseVariants(weapon, settings) && (
+          <Row>
+            <Label>Ammo</Label>
             <Segmented
               value={variant}
               onChange={edit(setVariant)}
@@ -142,10 +142,8 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
                 { value: "hollow-point", label: "Hollow-point" },
               ]}
             />
-          ) : (
-            <Note>Normal only: {weapon.class}s have no AP or hollow-point rounds.</Note>
-          )}
-        </Row>
+          </Row>
+        )}
         <Note>
           {weapon.class} · {ammo.name} (tier {ammo.tier}) · {weapon.damage.map((d) => `${d.count}d${d.sides}`).join(" + ")} · velocity {signed(weapon.velocity)} · Rnd AP{" "}
           {weapon.ap}
@@ -154,17 +152,15 @@ export function AttackScreen({ onOpenImport }: { onOpenImport: () => void }) {
       </Section>
 
       <Section title="TARGET">
+        {!fullSet && (
+          <Row>
+            <Label>Head</Label>
+            <SelectField label="Head (mask or helmet)" value={headId} options={headOptions} onChange={edit(setHeadId)} />
+          </Row>
+        )}
         <Row>
           <Label>Body</Label>
           <SelectField label="Body armor" value={bodyId} options={bodyOptions} onChange={pickBody} />
-        </Row>
-        <Row>
-          <Label>Head</Label>
-          {fullSet ? (
-            <Note>Covered by the {fullSet.name} ({fullSet.type})</Note>
-          ) : (
-            <SelectField label="Head (mask or helmet)" value={headId} options={headOptions} onChange={edit(setHeadId)} />
-          )}
         </Row>
         <Row>
           <Label>Distance</Label>
